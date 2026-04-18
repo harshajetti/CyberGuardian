@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGuardian AI - Cybercrime Reporting Portal</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result-box.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .result-box.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .detected-crimes {
+            margin-top: 15px;
+        }
+
+        .crime-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 14px;
+        }
+
+        #map {
+            height: 500px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .chatbot-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+        }
+
+        .chatbot-toggle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s;
+        }
+
+        .chatbot-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .chatbot-window {
+            display: none;
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            flex-direction: column;
+        }
+
+        .chatbot-window.active {
+            display: flex;
+        }
+
+        .chatbot-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+            font-weight: 600;
+        }
+
+        .chatbot-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message.bot {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .chatbot-input {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .chatbot-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            margin-right: 10px;
+        }
+
+        .chatbot-input button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chatbot-window {
+                width: 90%;
+                right: 5%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>🛡️ CyberGuardian AI</h1>
+        <p>AI-Powered Cybercrime Detection & Reporting Portal</p>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+        <!-- Complaint Submission -->
+        <div class="card">
+            <h2>📝 Submit Complaint</h2>
+            <form id="complaintForm">
+                <div class="form-group">
+                    <label for="userName">Your Name:</label>
+                    <input type="text" id="userName" required placeholder="Enter your full name">
+                </div>
+
+                <div class="form-group">
+                    <label for="userEmail">Your Email:</label>
+                    <input type="email" id="userEmail" required placeholder="Enter your email">
+                </div>
+
+                <div class="form-group">
+                    <label for="complaintText">Complaint Description:</label>
+                    <textarea id="complaintText" required placeholder="Describe the cybercrime incident in detail..."></textarea>
+                    
+                    <!-- Voice Input Section -->
+                    <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center;">
+                        <button type="button" class="btn btn-secondary" id="voiceRecordBtn" onclick="startVoiceRecording()">
+                            🎤 Record Voice Complaint
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="voiceStopBtn" onclick="stopVoiceRecording()" style="display: none;">
+                            ⏹️ Stop Recording
+                        </button>
+                        <span id="recordingStatus" style="color: #666; font-size: 14px;"></span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="evidenceFiles">Upload Evidence (Optional, Max 5 files):</label>
+                    <input type="file" id="evidenceFiles" multiple accept="image/*,.pdf,.doc,.docx">
+                </div>
+
+                <button type="button" class="btn" onclick="detectOnly()">🔍 Detect Crime Type</button>
+                <button type="submit" class="btn">📄 Submit & Generate PDF</button>
+                <button type="button" class="btn btn-secondary" onclick="submitVoiceComplaint()" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);">
+                    🎤 Voice Complaint
+                </button>
+            </form>
+
+            <div id="detectionResult" class="result-box"></div>
+        </div>
+
+        <!-- Cybercrime Information -->
+        <div class="card">
+            <h2>ℹ️ Cybercrime Information</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3 id="totalComplaints">0</h3>
+                    <p>Total Complaints</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="activeHotspots">0</h3>
+                    <p>Active City Hotspots</p>
+                </div>
+            </div>
+
+            <h3 style="margin: 20px 0 10px 0; color: #333;">Common Cybercrime Types:</h3>
+            <ul style="list-style-position: inside; color: #666; line-height: 2;">
+                <li><strong>Phishing:</strong> Fake messages to steal OTP/passwords</li>
+                <li><strong>Hacking:</strong> Unauthorized account access</li>
+                <li><strong>Ransomware:</strong> Files locked for ransom</li>
+                <li><strong>Identity Theft:</strong> Stolen personal documents</li>
+                <li><strong>Cyberbullying:</strong> Online threats/harassment</li>
+                <li><strong>Online Fraud:</strong> Payment scams</li>
+            </ul>
+
+            <button class="btn" onclick="openChatbot()" style="margin-top: 20px;">💬 Ask CyberBot</button>
+        </div>
+
+        <!-- Hotspot Map -->
+        <div class="card full-width">
+            <h2>🗺️ Cybercrime Hotspot Map (Top Indian Cities)</h2>
+            <p style="color: #666; margin-bottom: 10px;">
+                Showing real-time cybercrime hotspots in major cities of India.
+            </p>
+            <div id="map"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Chatbot -->
+<div class="chatbot-container">
+    <button class="chatbot-toggle" onclick="toggleChatbot()">💬</button>
+
+    <div class="chatbot-window" id="chatbotWindow">
+        <div class="chatbot-header">
+            🤖 CyberBot Assistant
+        </div>
+        <div class="chatbot-messages" id="chatMessages">
+            <div class="message bot">
+                Hello! I'm CyberBot. Ask me about different types of cybercrimes!
+            </div>
+        </div>
+        <div class="chatbot-input">
+            <input type="text" id="chatInput" placeholder="Type your message..." onkeypress="handleChatKeypress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+    // Initialize map
+    let map = L.map('map').setView([20.5937, 78.9629], 5);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    let hotspotMarkers = [];
+
+    // Load hotspots (Top Cities)
+    async function loadHotspots() {
+        try {
+            const response = await fetch('/get-hotspots');
+            const data = await response.json();
+
+            // Clear old markers
+            hotspotMarkers.forEach(marker => map.removeLayer(marker));
+            hotspotMarkers = [];
+
+            if (data.success && data.hotspots) {
+
+                // Update hotspot count in UI
+                document.getElementById("activeHotspots").textContent = data.hotspots.length;
+
+                data.hotspots.forEach(hotspot => {
+
+                    // Color based on risk
+                    let markerColor = "green";
+                    if (hotspot.risk_level === "MEDIUM") markerColor = "orange";
+                    if (hotspot.risk_level === "HIGH") markerColor = "red";
+
+                    const marker = L.circleMarker([hotspot.lat, hotspot.lng], {
+                        color: markerColor,
+                        fillColor: markerColor,
+                        fillOpacity: 0.5,
+                        radius: 10
+                    }).addTo(map);
+
+                    marker.bindPopup(`
+                        <strong style="font-size:16px;">📍 ${hotspot.city}, ${hotspot.state}</strong><br><br>
+                        <b>🛑 Crime Type:</b> ${hotspot.crime_type}<br>
+                        <b>📊 Incidents:</b> ${hotspot.count}<br>
+                        <b>⚠️ Risk Level:</b> ${hotspot.risk_level}<br>
+                        <b>🕒 Last Updated:</b> ${hotspot.last_updated}
+                    `);
+
+                    hotspotMarkers.push(marker);
+                });
+            }
+        } catch (error) {
+            console.error('Error loading hotspots:', error);
+        }
+    }
+
+    // Detect crime type only
+    async function detectOnly() {
+        const complaintText = document.getElementById('complaintText').value;
+
+        if (!complaintText) {
+            alert('Please enter complaint description');
+            return;
+        }
+
+        try {
+            const response = await fetch('/detect-cybercrime', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({complaint_text: complaintText})
+            });
+
+            const data = await response.json();
+            const resultDiv = document.getElementById('detectionResult');
+
+            if (data.success) {
+                resultDiv.className = 'result-box success';
+                resultDiv.innerHTML = `
+                    <strong>✅ Detection Complete</strong>
+                    <div class="detected-crimes">
+                        ${data.detected_crimes.map(crime =>
+                    `<span class="crime-badge">${crime}</span>`
+                ).join('')}
+                    </div>
+                `;
+            } else {
+                resultDiv.className = 'result-box error';
+                resultDiv.innerHTML = `<strong>❌ Error:</strong> ${data.error}`;
+            }
+
+            resultDiv.style.display = 'block';
+        } catch (error) {
+            alert('Error detecting cybercrime: ' + error.message);
+        }
+    }
+
+    // Submit complaint
+    document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const userName = document.getElementById('userName').value;
+        const userEmail = document.getElementById('userEmail').value;
+        const complaintText = document.getElementById('complaintText').value;
+        const files = document.getElementById('evidenceFiles').files;
+
+        if (files.length > 5) {
+            alert('Maximum 5 files allowed');
+            return;
+        }
+
+        try {
+            const response = await fetch('/submit-complaint', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    user_name: userName,
+                    user_email: userEmail,
+                    complaint_text: complaintText,
+                    files_count: files.length
+                })
+            });
+
+            const data = await response.json();
+            const resultDiv = document.getElementById('detectionResult');
+
+            if (data.success) {
+                // Generate PDF
+                generatePDF(userName, userEmail, complaintText, data.detected_crimes,
+                    data.acknowledgment_number, data.timestamp, data.is_new_crime);
+
+                resultDiv.className = 'result-box success';
+                resultDiv.innerHTML = `
+                    <strong>✅ Complaint Submitted Successfully!</strong><br>
+                    <strong>Acknowledgment Number:</strong> ${data.acknowledgment_number}<br>
+                    <strong>Timestamp:</strong> ${data.timestamp}<br>
+                    <strong>New Crime Detected:</strong> ${data.is_new_crime ? 'YES' : 'NO'}
+                    <div class="detected-crimes">
+                        <strong>Detected Crimes:</strong>
+                        ${data.detected_crimes.map(crime =>
+                    `<span class="crime-badge">${crime}</span>`
+                ).join('')}
+                    </div>
+                    <p style="margin-top: 15px;">📄 PDF report has been generated and downloaded.</p>
+                `;
+
+                document.getElementById('complaintForm').reset();
+                updateStats();
+                loadHotspots();
+            } else {
+                resultDiv.className = 'result-box error';
+                resultDiv.innerHTML = `<strong>❌ Error:</strong> ${data.error}`;
+            }
+
+            resultDiv.style.display = 'block';
+        } catch (error) {
+            alert('Error submitting complaint: ' + error.message);
+        }
+    });
+
+    // Generate PDF
+    function generatePDF(userName, userEmail, complaintText, detectedCrimes, ackNumber, timestamp, isNewCrime) {
+        const {jsPDF} = window.jspdf;
+        const doc = new jsPDF();
+
+        doc.setFontSize(20);
+        doc.setTextColor(102, 126, 234);
+        doc.text('CYBER GUARDIAN AI', 105, 20, {align: 'center'});
+
+        doc.setFontSize(16);
+        doc.setTextColor(0, 0, 0);
+        doc.text('Cybercrime Complaint Report', 105, 30, {align: 'center'});
+
+        doc.setDrawColor(102, 126, 234);
+        doc.setLineWidth(0.5);
+        doc.line(20, 35, 190, 35);
+
+        doc.setFontSize(12);
+        let y = 50;
+
+        doc.text(`Acknowledgment Number: ${ackNumber}`, 20, y);
+        y += 10;
+        doc.text(`Timestamp: ${timestamp}`, 20, y);
+        y += 10;
+        doc.text(`Status: Submitted`, 20, y);
+        y += 15;
+
+        doc.setFontSize(14);
+        doc.text('User Information', 20, y);
+        y += 10;
+        doc.setFontSize(12);
+        doc.text(`Name: ${userName}`, 20, y);
+        y += 8;
+        doc.text(`Email: ${userEmail}`, 20, y);
+        y += 15;
+
+        doc.setFontSize(14);
+        doc.text('Complaint Description', 20, y);
+        y += 10;
+        doc.setFontSize(11);
+        const splitText = doc.splitTextToSize(complaintText, 170);
+        doc.text(splitText, 20, y);
+        y += (splitText.length * 7) + 10;
+
+        doc.setFontSize(14);
+        doc.text('Detected Cybercrime Types', 20, y);
+        y += 10;
+        doc.setFontSize(12);
+        detectedCrimes.forEach(crime => {
+            doc.text(`• ${crime}`, 25, y);
+            y += 8;
+        });
+
+        y += 10;
+        doc.setFontSize(14);
+        doc.text(`New/Unknown Crime Detected: ${isNewCrime ? 'YES' : 'NO'}`, 20, y);
+
+        doc.setFontSize(10);
+        doc.setTextColor(100, 100, 100);
+        doc.text('This is an automated report generated by CyberGuardian AI', 105, 280, {align: 'center'});
+
+        doc.save(`Complaint_${ackNumber}.pdf`);
+    }
+
+    // Update stats
+    async function updateStats() {
+        try {
+            const response = await fetch('/get-complaints');
+            const data = await response.json();
+
+            if (data.success) {
+                document.getElementById('totalComplaints').textContent = data.total_count;
+            }
+        } catch (error) {
+            console.error('Error updating stats:', error);
+        }
+    }
+
+    // Chatbot functions
+    function toggleChatbot() {
+        document.getElementById('chatbotWindow').classList.toggle('active');
+    }
+
+    function openChatbot() {
+        document.getElementById('chatbotWindow').classList.add('active');
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        addMessage(message, 'user');
+        input.value = '';
+
+        try {
+            const response = await fetch('/chatbot', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: message})
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                addMessage(data.response, 'bot');
+            } else {
+                addMessage('Sorry, I encountered an error.', 'bot');
+            }
+        } catch (error) {
+            addMessage('Sorry, I encountered an error.', 'bot');
+        }
+    }
+
+    function addMessage(text, sender) {
+        const messagesDiv = document.getElementById('chatMessages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}`;
+        messageDiv.textContent = text;
+        messagesDiv.appendChild(messageDiv);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function handleChatKeypress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+
+    // Voice recording variables
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let audioContext;
+    let processor;
+
+    // Initialize audio context for raw PCM recording
+    async function initAudioContext() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return audioContext;
+    }
+
+    // Convert raw PCM data to WAV format
+    function createWavFile(audioData, sampleRate = 16000) {
+        const numChannels = 1;
+        const bytesPerSample = 2;
+        const subChunkSize = audioData.length * bytesPerSample;
+        const chunkSize = 36 + subChunkSize;
+
+        const buffer = new ArrayBuffer(44 + subChunkSize);
+        const view = new DataView(buffer);
+
+        // WAV file header
+        const writeString = (offset, string) => {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        };
+
+        writeString(0, 'RIFF');
+        view.setUint32(4, chunkSize, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true); // fmt chunk size
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * numChannels * bytesPerSample, true); // byte rate
+        view.setUint16(32, numChannels * bytesPerSample, true); // block align
+        view.setUint16(34, 16, true); // bits per sample
+        writeString(36, 'data');
+        view.setUint32(40, subChunkSize, true);
+
+        // Write PCM data
+        let offset = 44;
+        for (let i = 0; i < audioData.length; i++, offset += 2) {
+            const s = Math.max(-1, Math.min(1, audioData[i])); // Clamp
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        }
+
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // Voice recording functions with Web Audio API
+    async function startVoiceRecording() {
+        try {
+            const ctx = await initAudioContext();
+            
+            // Request audio with optimal settings
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                } 
+            });
+            
+            const source = ctx.createMediaStreamSource(stream);
+            const analyser = ctx.createAnalyser();
+            source.connect(analyser);
+            
+            // Create script processor for raw audio
+            const scriptProcessor = ctx.createScriptProcessor(4096, 1, 1);
+            audioChunks = [];
+            
+            scriptProcessor.onaudioprocess = (e) => {
+                const audioData = e.inputBuffer.getChannelData(0);
+                // Copy audio data
+                audioChunks.push(new Float32Array(audioData));
+            };
+            
+            analyser.connect(scriptProcessor);
+            scriptProcessor.connect(ctx.destination);
+            
+            isRecording = true;
+            
+            document.getElementById('voiceRecordBtn').style.display = 'none';
+            document.getElementById('voiceStopBtn').style.display = 'inline-block';
+            document.getElementById('recordingStatus').textContent = '🎤 Recording... Speak clearly into your microphone.';
+            
+            // Store stream for cleanup
+            window.currentAudioStream = stream;
+            window.currentAudioProcessor = scriptProcessor;
+            window.currentAudioSource = source;
+            
+        } catch (error) {
+            alert('Error accessing microphone: ' + error.message);
+            console.error('[DEBUG] Microphone error:', error);
+        }
+    }
+
+    function stopVoiceRecording() {
+        if (isRecording && audioChunks.length > 0) {
+            isRecording = false;
+            
+            // Clean up audio context
+            if (window.currentAudioProcessor) {
+                window.currentAudioProcessor.disconnect();
+            }
+            if (window.currentAudioSource) {
+                window.currentAudioSource.disconnect();
+            }
+            if (window.currentAudioStream) {
+                window.currentAudioStream.getTracks().forEach(track => track.stop());
+            }
+            
+            // Combine audio chunks into single array
+            const totalLength = audioChunks.reduce((acc, chunk) => acc + chunk.length, 0);
+            const combined = new Float32Array(totalLength);
+            let offset = 0;
+            
+            for (let chunk of audioChunks) {
+                combined.set(chunk, offset);
+                offset += chunk.length;
+            }
+            
+            // Create WAV file with 16000 Hz sample rate
+            const audioBlob = createWavFile(combined, 16000);
+            
+            console.log(`[DEBUG] Audio blob created: ${audioBlob.size} bytes, type: ${audioBlob.type}`);
+            
+            document.getElementById('voiceRecordBtn').style.display = 'inline-block';
+            document.getElementById('voiceStopBtn').style.display = 'none';
+            document.getElementById('recordingStatus').textContent = '⏳ Processing your voice... This may take a few seconds.';
+            
+            processVoiceInput(audioBlob);
+        }
+    }
+
+    async function processVoiceInput(audioBlob) {
+        try {
+            // Validate audio blob
+            if (!audioBlob || audioBlob.size === 0) {
+                document.getElementById('recordingStatus').textContent = '❌ No audio captured. Please ensure your microphone is working.';
+                return;
+            }
+            
+            console.log(`[DEBUG] Processing audio blob: ${audioBlob.size} bytes, type: ${audioBlob.type}`);
+            
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'voice_input.wav');
+
+            const response = await fetch('/voice-to-text', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                document.getElementById('complaintText').value = data.text;
+                document.getElementById('recordingStatus').textContent = '✅ Voice converted to text successfully!';
+                
+                // Auto-detect crime type after voice conversion
+                setTimeout(() => {
+                    detectOnly();
+                }, 1000);
+            } else {
+                document.getElementById('recordingStatus').textContent = '❌ Error: ' + data.error;
+                console.error('[DEBUG] Voice processing error:', data.error);
+            }
+        } catch (error) {
+            document.getElementById('recordingStatus').textContent = '❌ Error processing voice: ' + error.message;
+            console.error('[DEBUG] Processing error:', error);
+        }
+    }
+
+    // Voice complaint submission with Web Audio API
+    async function submitVoiceComplaint() {
+        const userName = document.getElementById('userName').value;
+        const userEmail = document.getElementById('userEmail').value;
+
+        if (!userName || !userEmail) {
+            alert('Please enter your name and email first');
+            return;
+        }
+
+        try {
+            const ctx = await initAudioContext();
+            
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                } 
+            });
+            
+            const source = ctx.createMediaStreamSource(stream);
+            const analyser = ctx.createAnalyser();
+            source.connect(analyser);
+            
+            const scriptProcessor = ctx.createScriptProcessor(4096, 1, 1);
+            audioChunks = [];
+            
+            scriptProcessor.onaudioprocess = (e) => {
+                const audioData = e.inputBuffer.getChannelData(0);
+                audioChunks.push(new Float32Array(audioData));
+            };
+            
+            analyser.connect(scriptProcessor);
+            scriptProcessor.connect(ctx.destination);
+            
+            window.currentAudioStream = stream;
+            window.currentAudioProcessor = scriptProcessor;
+            window.currentAudioSource = source;
+            
+            alert('🎤 Recording your voice complaint... Click OK when done speaking.');
+            
+            setTimeout(() => {
+                // Stop recording
+                scriptProcessor.disconnect();
+                source.disconnect();
+                stream.getTracks().forEach(track => track.stop());
+                
+                // Create WAV file
+                const totalLength = audioChunks.reduce((acc, chunk) => acc + chunk.length, 0);
+                const combined = new Float32Array(totalLength);
+                let offset = 0;
+                
+                for (let chunk of audioChunks) {
+                    combined.set(chunk, offset);
+                    offset += chunk.length;
+                }
+                
+                const audioBlob = createWavFile(combined, 16000);
+                
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'voice_complaint.wav');
+                formData.append('user_name', userName);
+                formData.append('user_email', userEmail);
+
+                submitVoiceComplaintToServer(formData);
+            }, 10000); // Record for 10 seconds
+            
+        } catch (error) {
+            alert('Error accessing microphone: ' + error.message);
+            console.error('[DEBUG] Microphone error:', error);
+        }
+    }
+
+    async function submitVoiceComplaintToServer(formData) {
+        try {
+            const response = await fetch('/submit-voice-complaint', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+            const resultDiv = document.getElementById('detectionResult');
+
+            if (data.success) {
+                resultDiv.className = 'result-box success';
+                resultDiv.innerHTML = `
+                    <strong>✅ Voice Complaint Submitted Successfully!</strong><br>
+                    <strong>Acknowledgment Number:</strong> ${data.acknowledgment_number}<br>
+                    <strong>Timestamp:</strong> ${data.timestamp}<br>
+                    <strong>Your Complaint:</strong> "${data.complaint_text}"<br>
+                    <strong>New Crime Detected:</strong> ${data.is_new_crime ? 'YES' : 'NO'}
+                    <div class="detected-crimes">
+                        <strong>Detected Crimes:</strong>
+                        ${data.detected_crimes.map(crime =>
+                    `<span class="crime-badge">${crime}</span>`
+                ).join('')}
+                    </div>
+                    <p style="margin-top: 15px;">🎧 Voice complaint processed and PDF report generated.</p>
+                    <button class="btn" onclick="playCrimeAnnouncement('${data.detected_crimes[0]}')" style="margin-top: 10px;">
+                        🔊 Play Voice Alert
+                    </button>
+                `;
+
+                document.getElementById('complaintForm').reset();
+                updateStats();
+                loadHotspots();
+            } else {
+                resultDiv.className = 'result-box error';
+                resultDiv.innerHTML = `<strong>❌ Error:</strong> ${data.error}`;
+            }
+
+            resultDiv.style.display = 'block';
+        } catch (error) {
+            alert('Error submitting voice complaint: ' + error.message);
+        }
+    }
+
+    function playCrimeAnnouncement(crimeType) {
+        // Play the voice announcement for the detected crime
+        const audio = new Audio(`/text-to-speech/${crimeType}`);
+        audio.play().catch(error => {
+            alert('Error playing voice alert: ' + error.message);
+        });
+    }
+
+    // Initialize
+    loadHotspots();
+    updateStats();
+
+    // Refresh hotspots every 10 seconds
+    setInterval(loadHotspots, 10000);
+
+    // Update stats every 5 seconds
+    setInterval(updateStats, 5000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "Mumbai, MH": {
+    "crime_counts": {
+      "Phishing": 1
+    },
+    "total_complaints": 1,
+    "last_updated": "2026-04-18T09:24:06.114552",
+    "risk_level": "LOW",
+    "emerging": false
+  }
+}

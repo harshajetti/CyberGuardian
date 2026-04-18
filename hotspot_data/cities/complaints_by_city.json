@@ -1,0 +1,10 @@
+{
+  "Mumbai, MH": [
+    {
+      "timestamp": "2026-04-18T09:24:06.113551",
+      "crime_type": "Phishing",
+      "complaint_text": "Got fake bank link asking for OTP",
+      "confidence": 0.95
+    }
+  ]
+}
